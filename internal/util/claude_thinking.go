@@ -1,6 +1,8 @@
 package util
 
 import (
+	"fmt"
+
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -46,4 +48,31 @@ func ResolveClaudeThinkingConfig(modelName string, metadata map[string]any) (*in
 		return nil, true
 	}
 	return &normalized, true
+}
+
+// StripThinkingCacheControl removes cache_control from thinking content blocks in Claude API requests.
+// Claude API does not allow cache_control on thinking type content blocks.
+// This function iterates through all messages and their content blocks,
+// removing cache_control from any content block with type "thinking".
+func StripThinkingCacheControl(body []byte) []byte {
+	messages := gjson.GetBytes(body, "messages")
+	if !messages.IsArray() {
+		return body
+	}
+
+	result := body
+	for msgIdx, msg := range messages.Array() {
+		content := msg.Get("content")
+		if !content.IsArray() {
+			continue
+		}
+		for contentIdx, block := range content.Array() {
+			blockType := block.Get("type").String()
+			if blockType == "thinking" && block.Get("cache_control").Exists() {
+				path := fmt.Sprintf("messages.%d.content.%d.cache_control", msgIdx, contentIdx)
+				result, _ = sjson.DeleteBytes(result, path)
+			}
+		}
+	}
+	return result
 }
