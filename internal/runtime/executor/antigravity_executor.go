@@ -135,6 +135,7 @@ func (e *AntigravityExecutor) Execute(ctx context.Context, auth *cliproxyauth.Au
 		appendAPIResponseChunk(ctx, e.cfg, bodyBytes)
 
 		if httpResp.StatusCode < http.StatusOK || httpResp.StatusCode >= http.StatusMultipleChoices {
+			log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 响应体: %s | 请求体: %s", httpResp.StatusCode, httpReq.URL.String(), string(bodyBytes), string(translated))
 			log.Debugf("antigravity executor: upstream error status: %d, body: %s", httpResp.StatusCode, summarizeErrorBody(httpResp.Header.Get("Content-Type"), bodyBytes))
 			lastStatus = httpResp.StatusCode
 			lastBody = append([]byte(nil), bodyBytes...)
@@ -220,6 +221,11 @@ func (e *AntigravityExecutor) executeClaudeNonStream(ctx context.Context, auth *
 			bodyBytes, errRead := io.ReadAll(httpResp.Body)
 			if errClose := httpResp.Body.Close(); errClose != nil {
 				log.Errorf("antigravity executor: close response body error: %v", errClose)
+			}
+			if errRead == nil {
+				log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 响应体: %s | 请求体: %s", httpResp.StatusCode, httpReq.URL.String(), string(bodyBytes), string(translated))
+			} else {
+				log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 读取响应体失败: %v | 请求体: %s", httpResp.StatusCode, httpReq.URL.String(), errRead, string(translated))
 			}
 			if errRead != nil {
 				recordAPIResponseError(ctx, e.cfg, errRead)
@@ -554,6 +560,11 @@ func (e *AntigravityExecutor) ExecuteStream(ctx context.Context, auth *cliproxya
 			if errClose := httpResp.Body.Close(); errClose != nil {
 				log.Errorf("antigravity executor: close response body error: %v", errClose)
 			}
+			if errRead == nil {
+				log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 响应体: %s | 请求体: %s", httpResp.StatusCode, httpReq.URL.String(), string(bodyBytes), string(translated))
+			} else {
+				log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 读取响应体失败: %v | 请求体: %s", httpResp.StatusCode, httpReq.URL.String(), errRead, string(translated))
+			}
 			if errRead != nil {
 				recordAPIResponseError(ctx, e.cfg, errRead)
 				lastStatus = 0
@@ -756,6 +767,8 @@ func (e *AntigravityExecutor) CountTokens(ctx context.Context, auth *cliproxyaut
 			translated := sdktranslator.TranslateTokenCount(respCtx, to, from, count, bodyBytes)
 			return cliproxyexecutor.Response{Payload: []byte(translated)}, nil
 		}
+
+		log.Warnf("antigravity executor: 上游错误详情 | 状态码: %d | url: %s | 响应体: %s | 请求体: %s", httpResp.StatusCode, requestURL.String(), string(bodyBytes), string(payload))
 
 		lastStatus = httpResp.StatusCode
 		lastBody = append([]byte(nil), bodyBytes...)
