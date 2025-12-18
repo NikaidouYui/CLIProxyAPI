@@ -38,3 +38,5 @@ _bmad/*
 # macOS
 .DS_Store
 ._*
+
+data/*

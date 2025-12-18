@@ -84,6 +84,9 @@ func (e *ClaudeExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, r
 	// Remove cache_control from thinking content blocks (Claude API doesn't allow it)
 	body = util.StripThinkingCacheControl(body)
 
+	// Remove thinking blocks with potentially invalid signatures from non-Claude sources
+	body = util.StripThinkingBlocks(body)
+
 	url := fmt.Sprintf("%s/v1/messages?beta=true", baseURL)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
@@ -197,6 +200,9 @@ func (e *ClaudeExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.A
 
 	// Remove cache_control from thinking content blocks (Claude API doesn't allow it)
 	body = util.StripThinkingCacheControl(body)
+
+	// Remove thinking blocks with potentially invalid signatures from non-Claude sources
+	body = util.StripThinkingBlocks(body)
 
 	url := fmt.Sprintf("%s/v1/messages?beta=true", baseURL)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
@@ -340,6 +346,9 @@ func (e *ClaudeExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Aut
 
 	// Remove cache_control from thinking content blocks (Claude API doesn't allow it)
 	body = util.StripThinkingCacheControl(body)
+
+	// Remove thinking blocks with potentially invalid signatures from non-Claude sources
+	body = util.StripThinkingBlocks(body)
 
 	url := fmt.Sprintf("%s/v1/messages/count_tokens?beta=true", baseURL)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
